@@ -1,86 +1,81 @@
 # Docker Simplified for Flutter
 
-#### Discover how Docker can simplify the development and deployment of Flutter web apps.
+Run a Flutter web app in a small, production-ready Docker container. A multi-stage build compiles the app with Flutter
+and serves the result with nginx.
 
-Docker is a platform that simplifies the process of developing, deploying, and running applications by using containers.
-These containers are lightweight, portable, and self-sufficient units that package everything an application needs to
-run, including code, libraries, and dependencies.
+## Quick start
 
-For mobile developers, Docker provides a consistent and isolated environment for building and testing applications,
-ensuring that everyone on the team works with the same setup. This consistency helps reduce compatibility issues and
-streamlines the development process. Additionally, Docker allows developers to easily create and share development
-environments, speeding up the setup process for new projects. Overall, while mobile developers may not always be
-familiar with Docker, understanding its benefits can greatly improve the efficiency and reliability of app development
-workflows.
-
-Setting up a Flutter web project with Docker involves several steps. Below is a simplified step-by-step guide to help
-you get started:
-
-### Step 1: Install Docker
-
-If you haven't already installed Docker on your system, you'll need to do so. Visit the official Docker
-website ([https://www.docker.com/](https://www.docker.com/)) and follow the instructions for your operating system to
-download and install Docker Desktop.
-
-### Step 2: Create a Flutter Web Project
-
-Create a new Flutter web project or use an existing one that you want to containerize with Docker. If you need to create
-a new project, you can do so using the following command:
-
-```bash
-flutter create my_flutter_web_project
-```
-
-### Step 3: Create a Dockerfile
-
-Create a file named `Dockerfile` in the root directory of your Flutter web project. This file will contain instructions
-for Docker to build your project's container. Here's a basic example of a Dockerfile for a Flutter web project:
-
-```Dockerfile
-# Use the official Flutter Docker image
-FROM cirrusci/flutter:latest
-
-# Set the working directory inside the container
-WORKDIR /app
-
-# Copy the Flutter project files to the container
-COPY . .
-
-# Install dependencies
-RUN flutter pub get
-
-# Build the Flutter web app
-RUN flutter build web
-
-# Expose port 8080
-EXPOSE 8080
-
-# Run the Flutter web app when the container starts
-CMD ["flutter", "run", "-d", "web-server", "--web-hostname", "0.0.0.0"]
-```
-
-### Step 4: Build the Docker Image
-
-Open a terminal or command prompt, navigate to the root directory of your Flutter project containing the Dockerfile, and
-run the following command to build the Docker image:
+Copy `Dockerfile`, `nginx.conf` and `.dockerignore` into the root of your Flutter project, then:
 
 ```bash
 docker build -t my_flutter_web_app .
+docker run -p 8080:8080 my_flutter_web_app
 ```
 
-### Step 5: Run the Docker Container
-
-Once the Docker image is built successfully, you can run a container based on that image. Use the following command to
-run the container:
+Open `http://localhost:8080`. Or with Compose (copy `docker-compose.yml` too):
 
 ```bash
-docker run -it -p 8080:8080 my_flutter_web_app
+docker compose up --build
 ```
 
-### Step 6: Access Your Flutter Web App
+A ready sample project lives in [`example/`](example).
 
-After running the Docker container, your Flutter web app should be accessible through a web browser at
-`http://localhost:8080` or `http://<docker-machine-ip>:8080` if you're using Docker Toolbox or a similar tool.
+## How it works
 
-That's it! You've successfully set up your Flutter web project to run with Docker. You can now deploy and share your
-Flutter web app as a Docker container.
+```Dockerfile
+FROM ghcr.io/cirruslabs/flutter:3.47.9 AS build
+WORKDIR /app
+COPY pubspec.* ./
+RUN flutter pub get
+COPY . .
+RUN flutter build web --release
+
+FROM nginx:alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/build/web /usr/share/nginx/html
+EXPOSE 8080
+USER nginx
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+- **Stage 1** builds the release web bundle. `pubspec.*` is copied first so dependencies are cached until they change.
+- **Stage 2** ships only the compiled files on `nginx:alpine`, so the final image has no Flutter SDK and runs as a
+  non-root user.
+- `nginx.conf` falls back to `index.html` so deep links and page refreshes work, and enables gzip.
+- Pin the Flutter version in the first line to match your project (`flutter --version`).
+
+## Common questions
+
+**Why not `flutter run` in the container?** It starts a development server: slow, unoptimized and not meant to be
+exposed. Build once, serve static files.
+
+**Can I use a different port?** Change `listen` in `nginx.conf`, `EXPOSE` in the Dockerfile and the `-p` mapping.
+
+**My app uses a custom base href.** Pass it at build time: `flutter build web --release --base-href /app/`.
+
+## Deploy
+
+The image is a plain container listening on port 8080, so it runs anywhere:
+
+```bash
+docker tag my_flutter_web_app ghcr.io/<user>/my_flutter_web_app:latest
+docker push ghcr.io/<user>/my_flutter_web_app:latest
+```
+
+- **Google Cloud Run**: deploy the pushed image, container port 8080.
+- **Fly.io**: `fly launch --image ghcr.io/<user>/my_flutter_web_app:latest` with internal port 8080.
+- **Any VPS**: `docker run -d -p 80:8080 --restart unless-stopped <image>`.
+
+## CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds the example image and checks that the root and a deep
+link both respond.
+
+## Migrating from the old Dockerfile
+
+The old Dockerfile used the archived `cirrusci/flutter` image and ran `flutter run` as the container command. Replace
+it with the files above. The port is unchanged (8080).
+
+## License
+
+MIT
