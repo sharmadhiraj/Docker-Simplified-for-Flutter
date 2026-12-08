@@ -5,9 +5,8 @@ RUN flutter pub get
 COPY . .
 RUN flutter build web --release
 
-FROM nginx:alpine
+FROM nginxinc/nginx-unprivileged:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build/web /usr/share/nginx/html
 EXPOSE 8080
-USER nginx
 CMD ["nginx", "-g", "daemon off;"]
