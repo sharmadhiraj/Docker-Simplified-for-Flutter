@@ -23,7 +23,7 @@ A ready sample project lives in [`example/`](example).
 ## How it works
 
 ```Dockerfile
-FROM ghcr.io/cirruslabs/flutter:3.47.9 AS build
+FROM ghcr.io/cirruslabs/flutter:3.44.0 AS build
 WORKDIR /app
 COPY pubspec.* ./
 RUN flutter pub get
@@ -41,7 +41,7 @@ CMD ["nginx", "-g", "daemon off;"]
 - **Stage 2** ships only the compiled files on `nginxinc/nginx-unprivileged:alpine`, so the final image has no Flutter SDK and runs as a
   non-root user.
 - `nginx.conf` falls back to `index.html` so deep links and page refreshes work, and enables gzip.
-- Pin the Flutter version in the first line to match your project (`flutter --version`).
+- Pin the Flutter version in the first line to match your project (`flutter --version`). Tags are listed at `ghcr.io/cirruslabs/flutter`; the newest Flutter release may not be published yet.
 
 ## Common questions
 
