@@ -2,7 +2,15 @@
 
 > A multi-stage Dockerfile and nginx config that build a Flutter web app and serve it from a small nginx container on port 8080.
 
-- [README](README.md): quick start, how the Dockerfile works, deploy options
+- [README](https://github.com/sharmadhiraj/Docker-Simplified-for-Flutter/blob/main/README.md): quick start, how the Dockerfile works, deploy options
 - [Dockerfile](Dockerfile): Flutter build stage, nginx serve stage
 - [nginx.conf](nginx.conf): SPA fallback and gzip
 - [example](example): sample Flutter web project using these files
+
+## When to use
+
+Use it when you need to containerize a Flutter web app for production with a small nginx image, or want a current
+replacement for `flutter run` inside Docker.
+Not for: Flutter mobile or desktop builds, or apps that need server-side rendering.
+
+- [Repository](https://github.com/sharmadhiraj/Docker-Simplified-for-Flutter)

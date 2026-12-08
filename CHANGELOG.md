@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
-- Multi-stage Dockerfile: Flutter build stage, `nginx:alpine` serve stage, non-root.
+- Multi-stage Dockerfile: Flutter build stage, `nginxinc/nginx-unprivileged:alpine` serve stage, non-root.
 - Added `nginx.conf` (SPA fallback, gzip), `.dockerignore`, `docker-compose.yml`.
 - Added `example/` Flutter web project and a CI workflow that builds and checks the image.
 - README rewritten with deploy options; added LICENSE, `llms.txt`, `CLAUDE.md`.

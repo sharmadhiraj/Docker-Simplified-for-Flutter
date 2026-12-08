@@ -30,16 +30,15 @@ RUN flutter pub get
 COPY . .
 RUN flutter build web --release
 
-FROM nginx:alpine
+FROM nginxinc/nginx-unprivileged:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build/web /usr/share/nginx/html
 EXPOSE 8080
-USER nginx
 CMD ["nginx", "-g", "daemon off;"]
 ```
 
 - **Stage 1** builds the release web bundle. `pubspec.*` is copied first so dependencies are cached until they change.
-- **Stage 2** ships only the compiled files on `nginx:alpine`, so the final image has no Flutter SDK and runs as a
+- **Stage 2** ships only the compiled files on `nginxinc/nginx-unprivileged:alpine`, so the final image has no Flutter SDK and runs as a
   non-root user.
 - `nginx.conf` falls back to `index.html` so deep links and page refreshes work, and enables gzip.
 - Pin the Flutter version in the first line to match your project (`flutter --version`).
