@@ -1,20 +1,13 @@
-# Use the official Flutter Docker image
-FROM cirrusci/flutter:latest
-
-# Set the working directory inside the container
+FROM ghcr.io/cirruslabs/flutter:3.47.9 AS build
 WORKDIR /app
-
-# Copy the Flutter project files to the container
-COPY . .
-
-# Install dependencies
+COPY pubspec.* ./
 RUN flutter pub get
+COPY . .
+RUN flutter build web --release
 
-# Build the Flutter web app
-RUN flutter build web
-
-# Expose port 8080
+FROM nginx:alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/build/web /usr/share/nginx/html
 EXPOSE 8080
-
-# Run the Flutter web app when the container starts
-CMD ["flutter", "run", "-d", "web-server", "--web-hostname", "0.0.0.0"]
+USER nginx
+CMD ["nginx", "-g", "daemon off;"]
